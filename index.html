@@ -39,6 +39,10 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
  #editor{display:none!important}
  #editor:not([hidden]) + #draft-print{display:block}
 }
+#reset-dialog{max-width:min(28rem,92vw);border:1px solid #647c71;border-radius:16px;color:#173e34;padding:1.2rem}
+#reset-dialog::backdrop{background:rgba(15,41,34,.55)}
+#reset-dialog p{margin:1rem 0}
+@media print{#reset-dialog,#reset-dialog::backdrop{display:none!important}}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -53,7 +57,7 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <div class="line"><button id="next" class="primary">Done, next</button><button id="back">Back</button></div>
 <details id="all"><summary>See the whole plan</summary><ol id="list"></ol></details>
 </section></div>
-<div class="line"><button id="print">Print change card</button><button id="clear">Clear my plan &amp; load example</button></div>
+<div class="line"><button id="print">Print change card</button><button id="clear" aria-haspopup="dialog">Clear my plan &amp; load example</button></div>
 </div>
 <form id="editor" hidden autocomplete="off">
 <h2 id="title" tabindex="-1">Compare two plans</h2>
@@ -67,6 +71,11 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <aside id="draft-print"><h2>Draft only · No change card yet</h2>
 <p>Your entries are hidden on this printout. Return to Shiftleaf, check the details and choose “Make my card”. Then use “Print change card”.</p></aside>
 <footer><small>Works offline · No account or uploads. Your entries stay in this tab. Clear your plan on shared devices. Printed copies include your entries.</small></footer></main>
+<dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
+<h2 id="reset-title">Clear this card?</h2>
+<p id="reset-note">Your plan and checklist progress will be replaced by the example. You cannot undo this.</p>
+<div class="line"><button id="keep" class="primary" autofocus>Keep my card</button><button id="erase">Clear and load example</button></div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id), form=$('editor');
 const example={subject:'Design studio',a0:'10:00',a1:'Studio 2',a2:'Sketchbook',b0:'09:40',b1:'Library 104',b2:'Sketchbook',travel:'15'};
@@ -211,7 +220,10 @@ form.onsubmit=e=>{e.preventDefault();links=pairs.map((_,i)=>$('same'+i).checked)
 for(const key of ['a0','b0'])plan[key]=plan[key].replace(/^(\d{2}:\d{2}):00(?:[.]0+)?$/, '$1');
 plan.travel=String(Number(plan.travel));
 form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
-$('clear').onclick=()=>{plan=example;links.fill(false);form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
+const resetDialog=$('reset-dialog');
+$('clear').onclick=()=>resetDialog.showModal();
+$('keep').onclick=()=>resetDialog.close();
+$('erase').onclick=()=>{resetDialog.close();plan=example;links.fill(false);form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
 $('print').onclick=()=>window.print();
 let wasOpen;window.onbeforeprint=()=>{wasOpen=$('all').open;$('all').open=true};window.onafterprint=()=>{$('all').open=wasOpen};
 render()
