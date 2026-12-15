@@ -105,6 +105,8 @@ $('new').onclick=()=>openEditor(true);
 const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
 function clock(m){return [Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':')}
 function add(target,tag,value){let el=document.createElement(tag);el.textContent=value;$(target).append(el);return el}
+// Compare pasted labels without rewriting the editor's original text.
+function labelKey(value){return value.normalize('NFC').replace(/[ \t\u00a0]+/g,' ')}
 function render(){
  $('view').hidden=false;form.hidden=true;
  $('heading').textContent=plan.subject;
@@ -113,7 +115,7 @@ function render(){
  let changed=[],same=[];
  labels.forEach((name,i)=>{
  const a=plan['a'+i],b=plan['b'+i];
- if(a===b){same.push(name+' · '+b);return}
+ if(i===0?a===b:labelKey(a)===labelKey(b)){same.push(name+' · '+b);return}
  changed.push(i);
  let row=add('items','div','');row.className='item';
  let diff=i===0?minutes(b)-minutes(a):0;

@@ -19,6 +19,12 @@ Keep all three class details linked at 08:15, Annex C, Paper map. With ten minut
 
 The count covers class details only. The card uses the travel time you supply, not a route estimate. This update also associates the count and card contents with the focused heading, and each step with its progress and hint. The screenshots and original editor comparison below predate this update.
 
+## Check a pasted label
+
+Enter the same start time twice, use “Hall D” and “Hall  D” (two spaces in the update) for the room, and use the same item. Expect no checklist. Change D to E and expect a room step plus departure. Open Edit plans to see the original spacing.
+
+Room and item comparisons use Unicode NFC, treating composed and decomposed letters alike. Runs of spaces, tabs and nonbreaking spaces count as one space. Case, accents and numbers still matter. Use explicit names if spacing encodes a meaningful distinction. This check cannot resolve aliases or spelling errors.
+
 ## Comparison protocol
 
 Use the original values in step 1. For each changed detail substitute 08:35, Hall D or Blue folder. Supply all six values in the previous editor. In the new editor supply both versions of changed details and explicitly link unchanged ones. Ignore the common subject and travel fields. Count a pasted value as one entry. One field entry or checkbox selection counts as one operation, regardless of keystrokes.
