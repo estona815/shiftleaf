@@ -39,10 +39,10 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
  #editor{display:none!important}
  #editor:not([hidden]) + #draft-print{display:block}
 }
-#reset-dialog{max-width:min(28rem,92vw);border:1px solid #647c71;border-radius:16px;color:#173e34;padding:1.2rem}
-#reset-dialog::backdrop{background:rgba(15,41,34,.55)}
-#reset-dialog p{margin:1rem 0}
-@media print{#reset-dialog,#reset-dialog::backdrop{display:none!important}}
+:is(#reset-dialog,#discard-dialog){max-width:min(28rem,92vw);border:1px solid #647c71;border-radius:16px;color:#173e34;padding:1.2rem}
+:is(#reset-dialog,#discard-dialog)::backdrop{background:rgba(15,41,34,.55)}
+:is(#reset-dialog,#discard-dialog) p{margin:1rem 0}
+@media print{:is(#reset-dialog,#discard-dialog),:is(#reset-dialog,#discard-dialog)::backdrop{display:none!important}}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -71,6 +71,11 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <aside id="draft-print"><h2>Draft only · No change card yet</h2>
 <p>Your entries are hidden on this printout. Return to Shiftleaf, check the details and choose “Make my card”. Then use “Print change card”.</p></aside>
 <footer><small>Works offline · No account or uploads. Your entries stay in this tab. Clear your plan on shared devices. Printed copies include your entries.</small></footer></main>
+<dialog id="discard-dialog" aria-labelledby="discard-title" aria-describedby="discard-note">
+<h2 id="discard-title">Discard your edits?</h2>
+<p id="discard-note">This will remove the draft. Your previous card and checklist progress will stay as they were.</p>
+<div class="line"><button id="continue" class="primary" autofocus>Keep editing</button><button id="discard">Discard edits</button></div>
+</dialog>
 <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
 <h2 id="reset-title">Clear this card?</h2>
 <p id="reset-note">Your plan and checklist progress will be replaced by the example. You cannot undo this.</p>
@@ -149,8 +154,16 @@ const pairs=labels.map((name,i)=>{
  };
  return function init(on){draft=on?'':updated.value;link.checked=on;checkOld();sync()}
 });
-let returnTo='edit';
+let returnTo='edit', edited=false;
+function markEdited(){
+ edited=true;
+ $('cancel').setAttribute('aria-haspopup','dialog');
+}
+form.addEventListener('input',markEdited);
+form.addEventListener('change',markEdited);
 function openEditor(blank){
+ edited=false;
+ $('cancel').removeAttribute('aria-haspopup');
  returnTo=blank?'new':'edit';
  form.reset();
  if(!blank)for(const [k,v] of Object.entries(plan))form.elements[k].value=v;
@@ -214,7 +227,11 @@ $('next').onclick=()=>{index=(index+1)%(tasks.length+1);show(true)};
 $('back').onclick=()=>{index=Math.max(0,index-1);show(true)};
 $('large').onclick=()=>{$('large').setAttribute('aria-pressed',document.documentElement.classList.toggle('large'))};
 $('edit').onclick=()=>openEditor(false);
-$('cancel').onclick=()=>{form.reset();pairs.forEach(init=>init(false));form.hidden=true;$('view').hidden=false;$(returnTo).focus()};
+const discardDialog=$('discard-dialog');
+$('cancel').onclick=()=>edited?discardDialog.showModal():leaveEditor();
+$('continue').onclick=()=>discardDialog.close();
+$('discard').onclick=()=>{discardDialog.close();leaveEditor()};
+function leaveEditor(){form.reset();pairs.forEach(init=>init(false));form.hidden=true;$('view').hidden=false;$(returnTo).focus()};
 form.onsubmit=e=>{e.preventDefault();links=pairs.map((_,i)=>$('same'+i).checked);plan=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
 // Normalize validated whole minutes before comparing or computing departure.
 for(const key of ['a0','b0'])plan[key]=plan[key].replace(/^(\d{2}:\d{2}):00(?:[.]0+)?$/, '$1');
