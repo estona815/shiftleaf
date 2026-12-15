@@ -32,7 +32,9 @@ input[readonly]{background:#e9eee9;color:#214b3f;border-style:dashed}
 @media(max-width:590px){.twins{grid-template-columns:1fr;gap:9px}.line button{flex-grow:1}}
 @page{margin:12mm}
 @media print{main{padding:0}.grid{margin-block:12px}section{padding:12px}.item{padding:8px 0}.item strong{font-size:1.06rem}h1{font-size:1.4rem}#changes:focus{outline:none}#action::before{content:"My checklist";font-weight:700}h1{margin-top:0}#action:has(#all[hidden]){display:none}}
-#items > p:first-child{margin-top:12px}</style>
+#items > p:first-child{margin-top:12px}.length-error:empty{margin:0}.length-error{display:block;margin-top:4px;color:#872a15;font-size:1rem;font-weight:600;line-height:1.35}
+input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
+</style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
 <div id="view">
@@ -51,7 +53,7 @@ input[readonly]{background:#e9eee9;color:#214b3f;border-style:dashed}
 <form id="editor" hidden autocomplete="off">
 <h2 id="title" tabindex="-1">Compare two plans</h2>
 <p>Use the same class on the same day. Tick a box only when you know that detail stays the same. The updated value will follow the original. Leave out personal details.</p>
-<label>Class<input name="subject" required maxlength="65" pattern=".*\S.*"></label>
+<label>Class<input name="subject" required aria-label="Class" pattern=".*\S.*"></label>
 <div class="grid" id="fields"></div>
 <label>Minutes from where you start to the new room<input name="travel" type="number" min="0" max="180" required></label>
 <p>Include any extra time you want. This is your estimate.</p><br>
@@ -64,6 +66,30 @@ const example={subject:'Design studio',a0:'10:00',a1:'Studio 2',a2:'Sketchbook',
 const labels=['Start time','Room','Bring'];
 let plan=example,index=0,tasks=[];
 
+// Preserve pasted suffixes. Never build a card from a silently truncated label.
+function limitLabel(field,limit){
+ const notice=document.createElement('span');
+ notice.id='length-'+field.name;
+ notice.className='length-error';
+ notice.setAttribute('aria-live','polite');
+ field.after(notice);
+ field.setAttribute('aria-describedby',notice.id);
+ function check(){
+  const size=Array.from(field.value).length;
+  const error=!field.readOnly && size>limit;
+  const message=error?'Shorten this to '+limit+' characters or fewer. Currently '+size+'.':'';
+  notice.textContent=message;
+  field.setCustomValidity(message);
+  if(error)field.setAttribute('aria-invalid','true');
+  else field.removeAttribute('aria-invalid');
+ }
+ field.addEventListener('input',check);
+ form.addEventListener('reset',()=>{
+  field.setCustomValidity('');notice.textContent='';field.removeAttribute('aria-invalid');
+ });
+ return check
+}
+limitLabel(form.elements.subject,65);
 let links=[false,false,false];
 const pairs=labels.map((name,i)=>{
  const box=document.createElement('fieldset'),legend=document.createElement('legend');
@@ -73,17 +99,20 @@ const pairs=labels.map((name,i)=>{
   const l=document.createElement('label'),v=document.createElement('input');
   l.textContent=k==='a'?'Original':'Updated';
   v.name=k+i;v.required=true;v.setAttribute('aria-label',l.textContent+' '+name.toLowerCase());
-  if(i===0)v.type='time';else{v.maxLength=75;v.pattern='.*\\S.*'}
+  if(i===0)v.type='time';else{v.pattern='.*\\S.*'}
   l.append(v);pair.append(l);return v
  });
  const holder=document.createElement('label'),link=document.createElement('input');
  link.type='checkbox';link.id='same'+i;holder.className='copyline';
  holder.append(link,['Same start time','Same room','Same thing to bring'][i]);
  box.append(holder);$('fields').append(box);
+ const checkOld=i?limitLabel(old,75):()=>{};
+ const checkUpdated=i?limitLabel(updated,75):()=>{};
  let draft='';
  function sync(){
   updated.readOnly=link.checked;
   if(link.checked)updated.value=old.value;
+  checkUpdated();
  }
  old.oninput=sync;
  link.onchange=()=>{
@@ -91,7 +120,7 @@ const pairs=labels.map((name,i)=>{
   else updated.value=draft;
   sync()
  };
- return function init(on){draft=on?'':updated.value;link.checked=on;sync()}
+ return function init(on){draft=on?'':updated.value;link.checked=on;checkOld();sync()}
 });
 let returnTo='edit';
 function openEditor(blank){
