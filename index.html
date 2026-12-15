@@ -34,6 +34,11 @@ input[readonly]{background:#e9eee9;color:#214b3f;border-style:dashed}
 @media print{main{padding:0}.grid{margin-block:12px}section{padding:12px}.item{padding:8px 0}.item strong{font-size:1.06rem}h1{font-size:1.4rem}#changes:focus{outline:none}#action::before{content:"My checklist";font-weight:700}h1{margin-top:0}#action:has(#all[hidden]){display:none}}
 #items > p:first-child{margin-top:12px}.length-error:empty{margin:0}.length-error{display:block;margin-top:4px;color:#872a15;font-size:1rem;font-weight:600;line-height:1.35}
 input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
+#draft-print{display:none}
+@media print{
+ #editor{display:none!important}
+ #editor:not([hidden]) + #draft-print{display:block}
+}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -52,13 +57,15 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 </div>
 <form id="editor" hidden autocomplete="off">
 <h2 id="title" tabindex="-1">Compare two plans</h2>
-<p>Use the same class on the same day. Tick a box only when you know that detail stays the same. The updated value will follow the original. Leave out personal details.</p>
+<p>Use the same class on the same day. Tick a box only when you know that detail stays the same. The updated value will follow the original. Leave out personal details. To print, make your card first.</p>
 <label>Class<input name="subject" required aria-label="Class" pattern=".*\S.*"></label>
 <div class="grid" id="fields"></div>
 <label>Minutes from where you start to the new room<input name="travel" type="number" min="0" max="180" required></label>
 <p>Include any extra time you want. This is your estimate.</p><br>
 <div class="line"><button class="primary">Make my card</button><button id="cancel" type="button">Cancel</button></div>
 </form>
+<aside id="draft-print"><h2>Draft only · No change card yet</h2>
+<p>Your entries are hidden on this printout. Return to Shiftleaf, check the details and choose “Make my card”. Then use “Print change card”.</p></aside>
 <footer><small>Works offline · No account or uploads. Your entries stay in this tab. Clear your plan on shared devices. Printed copies include your entries.</small></footer></main>
 <script>
 const $=id=>document.getElementById(id), form=$('editor');
