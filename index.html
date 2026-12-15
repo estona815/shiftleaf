@@ -32,17 +32,17 @@ input[readonly]{background:#e9eee9;color:#214b3f;border-style:dashed}
 @media(max-width:590px){.twins{grid-template-columns:1fr;gap:9px}.line button{flex-grow:1}}
 @page{margin:12mm}
 @media print{main{padding:0}.grid{margin-block:12px}section{padding:12px}.item{padding:8px 0}.item strong{font-size:1.06rem}h1{font-size:1.4rem}#changes:focus{outline:none}#action::before{content:"My checklist";font-weight:700}h1{margin-top:0}#action:has(#all[hidden]){display:none}}
-</style>
+#items > p:first-child{margin-top:12px}</style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
 <div id="view">
 <h1 id="heading"></h1>
 <div class="line"><p id="context"></p><div class="line"><button id="new">Start a blank card</button><button id="edit">Edit plans</button></div></div>
 <div class="grid">
-<section aria-labelledby="changes"><div class="line"><h2 id="changes" tabindex="-1">What changed</h2><span class="tag" id="count"></span></div><div id="items"></div><div id="anchor"></div></section>
+<section aria-labelledby="changes"><div class="line"><h2 id="changes" aria-describedby="count items anchor" tabindex="-1">What changed</h2><span class="tag" id="count"></span></div><div id="items"></div><div id="anchor"></div></section>
 <section id="action" aria-label="Transition checklist">
 <div class="kicker" id="counter"></div><progress aria-label="Actions checked" id="bar"></progress>
-<h2 id="step" tabindex="-1"></h2><p id="hint"></p>
+<h2 id="step" aria-describedby="counter hint" tabindex="-1"></h2><p id="hint"></p>
 <div class="line"><button id="next" class="primary">Done, next</button><button id="back">Back</button></div>
 <details id="all"><summary>See the whole plan</summary><ol id="list"></ol></details>
 </section></div>
@@ -93,7 +93,9 @@ const pairs=labels.map((name,i)=>{
  };
  return function init(on){draft=on?'':updated.value;link.checked=on;sync()}
 });
+let returnTo='edit';
 function openEditor(blank){
+ returnTo=blank?'new':'edit';
  form.reset();
  if(!blank)for(const [k,v] of Object.entries(plan))form.elements[k].value=v;
  pairs.forEach((init,i)=>init(!blank&&links[i]));
@@ -119,7 +121,7 @@ function render(){
  let el=document.createElement(tag);el.textContent=str;row.append(el)}
  });
  $('count').textContent=changed.length+' of 3';
- if(!changed.length)add('items','p','All three details match. Keep your original plan.');
+
  $('anchor').hidden=!same.length;
  if(same.length)add('anchor','b','Stays the same');
  same.forEach(s=>add('anchor','p',s));
@@ -127,14 +129,23 @@ function render(){
  tasks=[];
  if(changed.includes(2))tasks.push(['Pack '+plan.b2,'Previously '+plan.a2+'. Check the updated list.']);
  if(changed.includes(1))tasks.push(['Find '+plan.b1,'Check the route before you leave. Previously '+plan.a1+'.']);
- if(changed.length)tasks.push([Number(plan.travel)?'Leave by '+clock((leave+1440)%1440)+(leave<0?' the day before':''):'Be at '+plan.b1+' by '+plan.b0,plan.travel+' min to reach '+plan.b1+' for '+plan.b0+'. Based on your estimate.']);
+ const departure=[Number(plan.travel)?'Leave by '+clock((leave+1440)%1440)+(leave<0?' the day before':''):'Be at '+plan.b1+' by '+plan.b0,plan.travel+' min to reach '+plan.b1+' for '+plan.b0+'. Based on your estimate.'];
+ if(changed.length)tasks.push(departure);
+ else {
+  add('items','p','All three class details match.');
+  const travel=add('items','div','');
+  travel.className='item';
+  for(const [tag,value] of [['b','Travel estimate'],['strong',departure[0]],['span',departure[1]]]){
+   const node=document.createElement(tag);node.textContent=value;travel.append(node);
+  }
+ }
  tasks.forEach(([title,note])=>add('list','li',title+'. '+note));
  $('all').hidden=!tasks.length;$('all').open=false;index=0;show(false)
 }
 function show(focus){
  const end=index===tasks.length;
- $('counter').textContent=end?(tasks.length?'Checklist complete':'No changes'):'Step '+(index+1)+' of '+tasks.length;
- $('step').textContent=end?(tasks.length?'All checked.':'Nothing to update.'):tasks[index][0];
+ $('counter').textContent=end?(tasks.length?'Checklist complete':'No class changes'):'Step '+(index+1)+' of '+tasks.length;
+ $('step').textContent=end?(tasks.length?'All checked.':'No checklist needed.'):tasks[index][0];
  $('hint').textContent=end?'Start at '+plan.b0+' in '+plan.b1+'. Bring '+plan.b2+'.':tasks[index][1];
  $('bar').max=tasks.length||1;$('bar').value=index;$('bar').hidden=!tasks.length;
  $('back').hidden=!index;$('next').hidden=!tasks.length;
@@ -145,7 +156,7 @@ $('next').onclick=()=>{index=(index+1)%(tasks.length+1);show(true)};
 $('back').onclick=()=>{index=Math.max(0,index-1);show(true)};
 $('large').onclick=()=>{$('large').setAttribute('aria-pressed',document.documentElement.classList.toggle('large'))};
 $('edit').onclick=()=>openEditor(false);
-$('cancel').onclick=()=>{form.reset();pairs.forEach(init=>init(false));form.hidden=true;$('view').hidden=false;$('edit').focus()};
+$('cancel').onclick=()=>{form.reset();pairs.forEach(init=>init(false));form.hidden=true;$('view').hidden=false;$(returnTo).focus()};
 form.onsubmit=e=>{e.preventDefault();links=pairs.map((_,i)=>$('same'+i).checked);plan=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
 $('clear').onclick=()=>{plan=example;links.fill(false);form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
 $('print').onclick=()=>window.print();

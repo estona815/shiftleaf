@@ -13,6 +13,12 @@ Download **index.html** and open it locally. No installation or network connecti
 
 [Linked fields](linked.png) · [Mobile checklist](mobile.png)
 
+## Check a travel-only update
+
+Keep all three class details linked at 08:15, Annex C, Paper map. With ten minutes of travel the card shows 08:05. Change just the estimate to 25 minutes and the departure moves to 07:50. The count remains zero and there is no checklist. A trip that starts before midnight is marked as the day before. Print the card to keep the estimate alongside the unchanged details.
+
+The count covers class details only. The card uses the travel time you supply, not a route estimate. This update also associates the count and card contents with the focused heading, and each step with its progress and hint. The screenshots and original editor comparison below predate this update.
+
 ## Comparison protocol
 
 Use the original values in step 1. For each changed detail substitute 08:35, Hall D or Blue folder. Supply all six values in the previous editor. In the new editor supply both versions of changed details and explicitly link unchanged ones. Ignore the common subject and travel fields. Count a pasted value as one entry. One field entry or checkbox selection counts as one operation, regardless of keystrokes.
