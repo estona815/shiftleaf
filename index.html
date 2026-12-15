@@ -199,7 +199,11 @@ $('back').onclick=()=>{index=Math.max(0,index-1);show(true)};
 $('large').onclick=()=>{$('large').setAttribute('aria-pressed',document.documentElement.classList.toggle('large'))};
 $('edit').onclick=()=>openEditor(false);
 $('cancel').onclick=()=>{form.reset();pairs.forEach(init=>init(false));form.hidden=true;$('view').hidden=false;$(returnTo).focus()};
-form.onsubmit=e=>{e.preventDefault();links=pairs.map((_,i)=>$('same'+i).checked);plan=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
+form.onsubmit=e=>{e.preventDefault();links=pairs.map((_,i)=>$('same'+i).checked);plan=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
+// Normalize validated whole minutes before comparing or computing departure.
+for(const key of ['a0','b0'])plan[key]=plan[key].replace(/^(\d{2}:\d{2}):00(?:[.]0+)?$/, '$1');
+plan.travel=String(Number(plan.travel));
+form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
 $('clear').onclick=()=>{plan=example;links.fill(false);form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
 $('print').onclick=()=>window.print();
 let wasOpen;window.onbeforeprint=()=>{wasOpen=$('all').open;$('all').open=true};window.onafterprint=()=>{$('all').open=wasOpen};
