@@ -76,8 +76,19 @@ function limitLabel(field,limit){
  field.setAttribute('aria-describedby',notice.id);
  function check(){
   const size=Array.from(field.value).length;
-  const error=!field.readOnly && size>limit;
-  const message=error?'Shorten this to '+limit+' characters or fewer. Currently '+size+'.':'';
+  const chars=Array.from(field.value);
+  // Joiners and variation selectors can be meaningful in names and emoji.
+  // Keep the user's draft intact. Never silently strip or reorder characters.
+  const visible=chars.some(c=>/[\p{L}\p{N}\p{S}\p{P}]/u.test(c)
+      && !/[\u2800\p{Default_Ignorable_Code_Point}]/u.test(c));
+  const at=chars.findIndex(c=>/[\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069\u2028\u2029]/u.test(c));
+  let message='';
+  if(!field.readOnly && size){
+   if(!visible)message='Enter a visible name or item. This field has no readable text.';
+   else if(at>=0)message='Check character '+(at+1)+'. There is a hidden separator or direction control. Retype this detail from the notice.';
+   else if(size>limit)message='Shorten this to '+limit+' characters or fewer. Currently '+size+'.';
+  }
+  const error=Boolean(message);
   notice.textContent=message;
   field.setCustomValidity(message);
   if(error)field.setAttribute('aria-invalid','true');
