@@ -70,6 +70,7 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
  #list .print-short::after{content:attr(data-brief)}
  #list .print-short .full-title{display:none}
 }
+.linked-change:not(:empty){margin-top:10px;padding:10px 12px;border-left:4px solid #955300;background:#fff3de;color:#563100;overflow-wrap:anywhere;line-height:1.45}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -173,11 +174,24 @@ const pairs=labels.map((name,i)=>{
  box.append(holder);$('fields').append(box);
  const checkOld=i?limitLabel(old,75):()=>{};
  const checkUpdated=i?limitLabel(updated,75):()=>{};
+ const warning=document.createElement('p');
+ warning.id='linked-change-'+i;
+ warning.setAttribute('role','status');
+ warning.className='linked-change';
+ box.append(warning);
  let draft='';
  function sync(){
   updated.readOnly=link.checked;
   if(link.checked)updated.value=old.value;
   checkUpdated();
+  // A linked field can conceal a previously entered update until the card is saved.
+  const differs=link.checked && draft.trim() && labelKey(draft.trim())!==labelKey(old.value.trim());
+  const safe=Array.from(draft).length<=75 && !/[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069\u2028\u2029]/u.test(draft);
+  const lost=safe?'“'+draft.trim()+'”':'your previous update';
+  const message=differs?'Saving will drop '+lost+'. Uncheck to restore it before saving.':'';
+  if(warning.textContent!==message)warning.textContent=message;
+  if(differs)link.setAttribute('aria-describedby',warning.id);
+  else link.removeAttribute('aria-describedby');
  }
  old.oninput=sync;
  link.onchange=()=>{
