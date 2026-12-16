@@ -76,6 +76,10 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
  .room-cue{margin-top:.42em;color:#154c3e;font-weight:700}
 }
 @media print{.room-cue{display:none}.item mark{color:inherit;background:transparent;font-weight:inherit;text-decoration:underline}}
+#issues{border-left:4px solid #943316;padding:12px;margin:1rem 0;background:#fff4e9}
+#issues h3{margin:0 0 8px}
+#issues button{display:block;text-align:left;margin:6px 0;white-space:normal}
+#issues h3:focus{outline:3px solid #154c3e;outline-offset:3px}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -95,6 +99,7 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <form id="editor" hidden autocomplete="off">
 <h2 id="title" tabindex="-1">Compare two plans</h2>
 <p>Use the same class on the same day. Tick a box only when you know that detail stays the same. The updated value will follow the original. Leave out personal details. To print, make your card first.</p>
+<div id="issues" hidden><h3 tabindex="-1" id="issueCount"></h3><div id="issueLinks"></div></div>
 <label>Class<input name="subject" required aria-label="Class" pattern=".*\S.*"></label>
 <div class="grid" id="fields"></div>
 <label>Minutes from where you start to the new room<input name="travel" type="number" min="0" max="180" required></label>
@@ -205,6 +210,45 @@ const pairs=labels.map((name,i)=>{
   sync()
  };
  return function init(on){draft=on?'':updated.value;link.checked=on;checkOld();sync()}
+});
+// Keep a navigable list after a rejected save, without showing errors on first open.
+let reviewing=false;
+function refreshIssues(){
+ if(!reviewing)return;
+ const fields=[...form.querySelectorAll('input:invalid')];
+ $('issues').hidden=!fields.length;
+ $('issueCount').textContent=fields.length+(fields.length===1?' detail needs attention':' details need attention');
+ const signature=fields.map(f=>f.name+':'+f.validity.valueMissing).join(',');
+ if($('issueLinks').dataset.fields===signature)return;
+ $('issueLinks').dataset.fields=signature;
+ $('issueLinks').replaceChildren();
+ for(const field of fields){
+  const link=document.createElement('button');
+  link.type='button';
+  const name=field.name==='travel'?'Travel minutes':field.getAttribute('aria-label');
+  const issue=field.name==='travel'?'Enter a whole number from 0 to 180':
+   field.type==='time'?'Enter a complete time':field.validity.valueMissing?'Enter a value':'Check the text';
+  link.textContent=name+' · '+issue;
+  link.onclick=()=>field.focus();
+  $('issueLinks').append(link);
+ }
+}
+let queued=false;
+form.addEventListener('invalid',e=>{
+ if(!e.target.matches('input')||form.hidden)return;
+ e.preventDefault();
+ if(queued)return;
+ queued=true;
+ setTimeout(()=>{
+  queued=false;
+  if(form.hidden||!form.querySelector('input:invalid'))return;
+  reviewing=true;refreshIssues();$('issueCount').focus();
+ },0)
+},true);
+form.addEventListener('input',refreshIssues);
+form.addEventListener('change',refreshIssues);
+form.addEventListener('reset',()=>{
+ reviewing=false;$('issues').hidden=true;delete $('issueLinks').dataset.fields;$('issueLinks').replaceChildren();
 });
 let returnTo='edit', edited=false;
 function markEdited(){
