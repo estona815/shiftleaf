@@ -236,6 +236,9 @@ form.addEventListener('reset',()=>travelField.setCustomValidity(''));
 function issueText(field){
  if(field.name==='travel')return 'Enter a whole number from 0 to 180';
  if(field.type==='time')return 'Enter a complete time';
+ // The summary and field must describe the same correction, without echoing input.
+ const detail=$('length-'+field.name);
+ if(field.validity.customError && detail?.textContent)return detail.textContent;
  return field.validity.valueMissing?'Enter a value':'Check the text';
 }
 // Custom label checks already supply their own detailed descriptions.
@@ -263,7 +266,7 @@ function refreshIssues(){
  const fields=[...form.querySelectorAll('input:invalid')];
  $('issues').hidden=!fields.length;
  $('issueCount').textContent=fields.length+(fields.length===1?' detail needs attention':' details need attention');
- const signature=fields.map(f=>f.name+':'+f.validity.valueMissing).join(',');
+ const signature=JSON.stringify(fields.map(f=>[f.name,issueText(f)]));
  if($('issueLinks').dataset.fields===signature)return;
  $('issueLinks').dataset.fields=signature;
  $('issueLinks').replaceChildren();
