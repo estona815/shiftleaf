@@ -108,11 +108,11 @@ function limitLabel(field,limit){
   // Keep the user's draft intact. Never silently strip or reorder characters.
   const visible=chars.some(c=>/[\p{L}\p{N}\p{S}\p{P}]/u.test(c)
       && !/[\u2800\p{Default_Ignorable_Code_Point}]/u.test(c));
-  const at=chars.findIndex(c=>/[\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069\u2028\u2029]/u.test(c));
+  const at=chars.findIndex(c=>/[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069\u2028\u2029]/u.test(c));
   let message='';
   if(!field.readOnly && size){
    if(!visible)message='Enter a visible name or item. This field has no readable text.';
-   else if(at>=0)message='Check character '+(at+1)+'. There is a hidden separator or direction control. Retype this detail from the notice.';
+   else if(at>=0)message='Check character '+(at+1)+'. There is a soft hyphen, hidden separator or direction control. Retype this detail from the notice.';
    else if(size>limit)message='Shorten this to '+limit+' characters or fewer. Currently '+size+'.';
   }
   const error=Boolean(message);
@@ -255,7 +255,7 @@ for(const key of ['a0','b0'])plan[key]=plan[key].replace(/^(\d{2}:\d{2}):00(?:[.
 plan.travel=String(Number(plan.travel));
 // Keep progress consistent with the room and item comparisons on the card.
 // Require the same class and times. Never carry checks across new cards.
-const sameDetails=previous.subject===plan.subject &&
+const sameDetails=labelKey(previous.subject)===labelKey(plan.subject) &&
  previous.a0===plan.a0 && previous.b0===plan.b0 &&
  ['a1','b1','a2','b2'].every(key=>labelKey(previous[key])===labelKey(plan[key]));
 let resume=0;
