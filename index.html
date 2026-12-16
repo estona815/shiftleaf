@@ -71,6 +71,11 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
  #list .print-short .full-title{display:none}
 }
 .linked-change:not(:empty){margin-top:10px;padding:10px 12px;border-left:4px solid #955300;background:#fff3de;color:#563100;overflow-wrap:anywhere;line-height:1.45}
+@media screen{
+ .item mark{background:#ffdf95;color:#302207;text-decoration:underline;text-underline-offset:.12em;font-weight:800}
+ .room-cue{margin-top:.42em;color:#154c3e;font-weight:700}
+}
+@media print{.room-cue{display:none}.item mark{color:inherit;background:transparent;font-weight:inherit;text-decoration:underline}}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -223,6 +228,37 @@ function clock(m){return [Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0'
 function add(target,tag,value){let el=document.createElement(tag);el.textContent=value;$(target).append(el);return el}
 // Compare pasted labels without rewriting the editor's original text.
 function labelKey(value){return value.normalize('NFC').replace(/[ \t\u00a0]+/g,' ')}
+// Highlight only an isolated digit substitution in an otherwise identical room label.
+function roomDigit(row,original,updated){
+ const a=labelKey(original),b=labelKey(updated);
+ if(a.length!==b.length)return;
+ let at=-1;
+ for(let j=0;j<a.length;j++)if(a[j]!==b[j]){
+  if(at!==-1||!/[0-9]/.test(a[j])||!/[0-9]/.test(b[j]))return;
+  at=j;
+ }
+ if(at<0||!/[0-9]/.test((b[at-1]||'')+(b[at+1]||'')))return;
+ // Never split a grapheme such as a keycap emoji or a digit with an accent.
+ if(!globalThis.Intl?.Segmenter)return;
+ const splitter=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+ const offsets=[original,updated].map(s=>{
+  const digits=Array.from(s.matchAll(/[0-9]/g));
+  return digits[(a.slice(0,at).match(/[0-9]/g)||[]).length].index;
+ });
+ const nodes=[row.querySelector('span'),row.querySelector('strong')];
+ offsets[0]+='Previously '.length;
+ if(nodes.some((node,i)=>splitter.segment(node.textContent).containing(offsets[i]).segment.length!==1))return;
+ nodes.forEach((node,i)=>{
+  const text=node.textContent,pos=offsets[i];
+  const mark=document.createElement('mark');
+  mark.textContent=text[pos];
+  node.replaceChildren(text.slice(0,pos),mark,text.slice(pos+1));
+ });
+ const cue=document.createElement('div');
+ cue.className='room-cue';
+ cue.textContent='One digit changed from '+a[at]+' to '+b[at]+'.';
+ row.append(cue);
+}
 function render(resume=0){
  $('view').hidden=false;form.hidden=true;
  $('heading').textContent=plan.subject;
@@ -237,6 +273,7 @@ function render(resume=0){
  let diff=i===0?minutes(b)-minutes(a):0;
  for(const [tag,str] of [['b',name+(diff?' · '+Math.abs(diff)+' min '+(diff<0?'earlier':'later'):'')],['strong',b],['span','Previously '+a]]){
  let el=document.createElement(tag);el.textContent=str;row.append(el)}
+ if(i===1)roomDigit(row,a,b);
  });
  $('count').textContent=changed.length+' of 3';
 
