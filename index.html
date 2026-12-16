@@ -49,6 +49,7 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 #list [aria-current=step]{border-left:3px solid currentColor;padding-left:9px}
 @media screen{#list [aria-current=step]{background:#fffef7;padding:8px 10px}}
 @media print{#list{margin-block:4px}#list li{margin-block:5px}}
+@media print{.departure{display:none!important}}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -214,12 +215,12 @@ function render(resume=0){
  const departure=[Number(plan.travel)?'Leave by '+clock((leave+1440)%1440)+(leave<0?' the day before':''):'Be at '+plan.b1+' by '+plan.b0,plan.travel+' min to reach '+plan.b1+' for '+plan.b0+'. Based on your estimate.'];
  if(changed.length){
   tasks.push(departure);
-  // A packing or room check can hide a midnight crossing until the last step.
-  if(leave<0 && tasks.length>1){
+  // Keep the estimated departure visible while packing, checking the route or reviewing a completed card.
+  if(Number(plan.travel)>0){
    const reminder=document.createElement('div');
-   reminder.className='item';
+   reminder.className='item departure';
    const title=document.createElement('b'),time=document.createElement('strong');
-   title.textContent='Travel estimate';
+   title.textContent='Travel estimate · '+plan.travel+' min';
    time.textContent=departure[0];
    reminder.append(title,time);
    $('items').prepend(reminder);
