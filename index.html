@@ -210,7 +210,9 @@ const pairs=labels.map((name,i)=>{
   else updated.value=draft;
   sync()
  };
- return function init(on){draft=on?'':updated.value;link.checked=on;checkOld();sync()}
+ // Reopening a linked card starts a fresh draft from its saved update.
+ // An earlier, discarded value must never return on a later edit or blank card.
+ return function init(on){draft=updated.value;link.checked=on;checkOld();sync()}
 });
 // Keep a navigable list after a rejected save, without showing errors on first open.
 let reviewing=false;
