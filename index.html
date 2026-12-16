@@ -462,6 +462,19 @@ function show(focus){
  if(focus)$('step').focus()
 }
 const restartDialog=$('restart-dialog');
+// The buttons can shift after an action. A second pointer click at the
+// same spot must not check another task or drop focus onto the page.
+let checklistClick=false;
+document.addEventListener('click',event=>{
+ const inside=$('action').contains(event.target);
+ if(checklistClick && event.detail>1 && inside){
+  event.preventDefault();
+  event.stopPropagation();
+  $('step').focus();
+  return;
+ }
+ checklistClick=event.detail>0 && (event.target===$('next')||event.target===$('back'));
+},true);
 $('next').onclick=()=>{
  if(!tasks.length)return;
  if(index===tasks.length){restartDialog.showModal();return}
