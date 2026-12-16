@@ -64,6 +64,12 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
  #view #anchor{padding:7px;margin-top:8px}
  #view #anchor p{margin:3px 0}
 }
+@media print{
+ #action{gap:6px}
+ #action>.line{display:none}
+ #list .print-short::after{content:attr(data-brief)}
+ #list .print-short .full-title{display:none}
+}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -251,6 +257,15 @@ function render(resume=0){
  }
  tasks.forEach(([title,note],i)=>{
   const row=add('list','li',title+'. ');
+  // The updated values remain in full in the printed change list.
+  if(i<tasks.length-1 && Array.from(title).length>36){
+   const full=document.createElement('span');
+   full.className='full-title';
+   full.textContent=row.textContent;
+   row.replaceChildren(full);
+   row.className='print-short';
+   row.dataset.brief=title.startsWith('Pack ')?'Pack the updated Bring list above.':'Find the updated Room above.';
+  }
   // Paper already shows the previous values above. Keep the travel estimate.
   const detail=document.createElement('span');
   detail.textContent=note;
