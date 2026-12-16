@@ -48,3 +48,9 @@ The design draws on W3C guidance on [avoiding copying](https://www.w3.org/WAI/WC
 ## Build and testing
 
 HTML, CSS and JavaScript in one file. OpenAI Codex generated the implementation, tests and text under participant direction. Chrome, Playwright, Python and PyMuPDF were used for checks including keyboard controls, offline layouts, clock arithmetic and example A4 and Letter output. The three screenshots show the running app with fictional data.
+
+## Why the travel field uses a numeric keyboard with a text input
+
+In the earlier build, inserting `1:05` via Playwright produced 105 minutes in Chromium and WebKit. The field now preserves the colon and asks for whole minutes. It makes no assumption about whether the student meant a clock time or a duration. For one hour and five minutes enter 65. A numeric keyboard is a hint to the device.
+
+Run `python3 -B duration_check.py` with Playwright, Chromium and WebKit installed. This tests synthetic text insertion, validation, correction and checklist state. It does not test a physical keyboard, clipboard or screen reader.

@@ -103,8 +103,8 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <div id="issues" hidden><h3 tabindex="-1" id="issueCount"></h3><div id="issueLinks"></div></div>
 <label>Class<input name="subject" required aria-label="Class" pattern=".*\S.*"></label>
 <div class="grid" id="fields"></div>
-<label>Minutes from where you start to the new room<input name="travel" type="number" min="0" max="180" required></label>
-<p>Use whole minutes from 0 to 180. Include any extra time you want. This is your estimate.</p>
+<label>Minutes from where you start to the new room<input name="travel" type="text" inputmode="numeric" spellcheck="false" aria-describedby="minutes-help" required></label>
+<p id="minutes-help">Use whole minutes from 0 to 180. For one hour and five minutes, enter 65. Include any extra time you want. This is your estimate.</p>
 <p id="preview" role="status" aria-atomic="true" style="background:#e7f5ef;color:#154c3e;padding:14px;border-left:4px solid #154c3e" hidden></p>
 <div class="line"><button class="primary" aria-describedby="preview">Make my card</button><button id="cancel" type="button">Cancel</button></div>
 </form>
@@ -218,6 +218,9 @@ const travelField=form.elements.travel;
 // Browser step checks tolerate tiny fractions. Check the written decimal too,
 // since conversion can round a fraction to an integer even before subtraction.
 function wholeMinutes(value){
+ // Native number controls can silently turn "1:05" into "105".
+ // Validate the complete entry before converting. Accept only decimal notation.
+ if(!/^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(value))return false;
  const n=Number(value);
  if(!Number.isInteger(n)||n<0||n>180)return false;
  const [mantissa,power='0']=value.toLowerCase().split('e');
@@ -234,7 +237,7 @@ function validateTravel(){
 for(const type of ['input','change'])travelField.addEventListener(type,validateTravel);
 form.addEventListener('reset',()=>travelField.setCustomValidity(''));
 function issueText(field){
- if(field.name==='travel')return 'Enter a whole number from 0 to 180';
+ if(field.name==='travel')return 'Enter minutes as a whole number from 0 to 180. For one hour and five minutes, enter 65.';
  if(field.type==='time')return 'Enter a complete time';
  // The summary and field must describe the same correction, without echoing input.
  const detail=$('length-'+field.name);
