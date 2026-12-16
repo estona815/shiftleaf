@@ -71,7 +71,7 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <label>Class<input name="subject" required aria-label="Class" pattern=".*\S.*"></label>
 <div class="grid" id="fields"></div>
 <label>Minutes from where you start to the new room<input name="travel" type="number" min="0" max="180" required></label>
-<p>Include any extra time you want. This is your estimate.</p><br>
+<p>Include any extra time you want. This is your estimate. If you change only travel time, earlier checks stay done. Check departure again.</p><br>
 <div class="line"><button class="primary">Make my card</button><button id="cancel" type="button">Cancel</button></div>
 </form>
 <aside id="draft-print"><h2>Draft only · No change card yet</h2>
@@ -182,7 +182,7 @@ function clock(m){return [Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0'
 function add(target,tag,value){let el=document.createElement(tag);el.textContent=value;$(target).append(el);return el}
 // Compare pasted labels without rewriting the editor's original text.
 function labelKey(value){return value.normalize('NFC').replace(/[ \t\u00a0]+/g,' ')}
-function render(){
+function render(resume=0){
  $('view').hidden=false;form.hidden=true;
  $('heading').textContent=plan.subject;
  $('context').textContent=(plan===example?'Example · ':'Your plan · ')+'One class, before and after';
@@ -217,7 +217,7 @@ function render(){
   }
  }
  tasks.forEach(([title,note])=>add('list','li',title+'. '+note));
- $('all').hidden=!tasks.length;$('all').open=false;index=0;show(false)
+ $('all').hidden=!tasks.length;$('all').open=false;index=Math.min(tasks.length,resume);show(false)
 }
 function show(focus){
  Array.from($('list').children).forEach((row,i)=>{
@@ -249,11 +249,17 @@ $('cancel').onclick=()=>edited?discardDialog.showModal():leaveEditor();
 $('continue').onclick=()=>discardDialog.close();
 $('discard').onclick=()=>{discardDialog.close();leaveEditor()};
 function leaveEditor(){form.reset();pairs.forEach(init=>init(false));form.hidden=true;$('view').hidden=false;$(returnTo).focus()};
-form.onsubmit=e=>{e.preventDefault();links=pairs.map((_,i)=>$('same'+i).checked);plan=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
+form.onsubmit=e=>{e.preventDefault();const previous=plan;links=pairs.map((_,i)=>$('same'+i).checked);plan=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
 // Normalize validated whole minutes before comparing or computing departure.
 for(const key of ['a0','b0'])plan[key]=plan[key].replace(/^(\d{2}:\d{2}):00(?:[.]0+)?$/, '$1');
 plan.travel=String(Number(plan.travel));
-form.reset();pairs.forEach(init=>init(false));render();$('changes').focus()};
+// Only a travel estimate edit can leave earlier actions checked.
+// A new card always starts over, even when its labels match.
+let resume=0;
+if(returnTo==='edit' && Object.keys(previous).every(k=>k==='travel'||plan[k]===previous[k])){
+ resume=plan.travel===previous.travel?index:Math.min(index,Math.max(0,tasks.length-1));
+}
+form.reset();pairs.forEach(init=>init(false));render(resume);$('changes').focus()};
 const resetDialog=$('reset-dialog');
 $('clear').onclick=()=>resetDialog.showModal();
 $('keep').onclick=()=>resetDialog.close();
