@@ -72,8 +72,9 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <label>Class<input name="subject" required aria-label="Class" pattern=".*\S.*"></label>
 <div class="grid" id="fields"></div>
 <label>Minutes from where you start to the new room<input name="travel" type="number" min="0" max="180" required></label>
-<p>Include any extra time you want. This is your estimate. If you change only travel time, earlier checks stay done. Check departure again. If you correct the updated room, a checked packing step stays done. Use Back to revisit it.</p><br>
-<div class="line"><button class="primary">Make my card</button><button id="cancel" type="button">Cancel</button></div>
+<p>Include any extra time you want. This is your estimate.</p>
+<p id="preview" role="status" aria-atomic="true" style="background:#e7f5ef;color:#154c3e;padding:14px;border-left:4px solid #154c3e" hidden></p>
+<div class="line"><button class="primary" aria-describedby="preview">Make my card</button><button id="cancel" type="button">Cancel</button></div>
 </form>
 <aside id="draft-print"><h2>Draft only · No change card yet</h2>
 <p>Your entries are hidden on this printout. Return to Shiftleaf, check the details and choose “Make my card”. Then use “Print change card”.</p></aside>
@@ -180,7 +181,7 @@ function openEditor(blank){
  form.reset();
  if(!blank)for(const [k,v] of Object.entries(plan))form.elements[k].value=v;
  pairs.forEach((init,i)=>init(!blank&&links[i]));
- $('view').hidden=true;form.hidden=false;$('title').focus()
+ $('view').hidden=true;form.hidden=false;previewChecks();$('title').focus()
 }
 $('new').onclick=()=>openEditor(true);
 const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
@@ -276,10 +277,14 @@ $('cancel').onclick=()=>edited?discardDialog.showModal():leaveEditor();
 $('continue').onclick=()=>discardDialog.close();
 $('discard').onclick=()=>{discardDialog.close();leaveEditor()};
 function leaveEditor(){form.reset();pairs.forEach(init=>init(false));form.hidden=true;$('view').hidden=false;$(returnTo).focus()};
-form.onsubmit=e=>{e.preventDefault();const previous=plan;links=pairs.map((_,i)=>$('same'+i).checked);plan=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
+function readDraft(){
+ const plan=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
 // Normalize validated whole minutes before comparing or computing departure.
 for(const key of ['a0','b0'])plan[key]=plan[key].replace(/^(\d{2}:\d{2}):00(?:[.]0+)?$/, '$1');
 plan.travel=String(Number(plan.travel));
+return plan
+}
+function carriedChecks(previous,plan){
 // Keep progress consistent with the room and item comparisons on the card.
 // Require the same class and times. Never carry checks across new cards.
 const sameBase=labelKey(previous.subject)===labelKey(plan.subject) &&
@@ -294,7 +299,32 @@ if(returnTo==='edit' && sameDetails){
  // A new destination invalidates both route and departure, never the packed item.
  resume=1;
 }
-form.reset();pairs.forEach(init=>init(false));render(resume);$('changes').focus()};
+return resume
+}
+function previewChecks(){
+ const note=$('preview')
+ note.hidden=!index
+ let text=''
+ if(index){
+  if(returnTo==='new')text='Making this card replaces your current plan. No checks carry over.'
+  else if(form.querySelector('input:invalid'))text='Finish the fields to preview your checks. Your current card is unchanged.'
+  else {
+   const kept=carriedChecks(plan,readDraft())
+   text=index===1?(kept?'Your completed step will stay checked.':'Your completed step will lose its checkmark.'):'Saving keeps '+kept+' of '+index+' completed steps checked.'
+   if(!kept)text+=' Cancel to keep your current card.'
+   else if(kept<index)text+=kept===1&&labelKey(plan.a2)!==labelKey(plan.b2)?' Packing stays checked.':' Check departure again.'
+  }
+ }
+ if(note.textContent!==text)note.textContent=text
+}
+form.addEventListener('input',previewChecks)
+form.addEventListener('change',previewChecks)
+form.onsubmit=e=>{
+ e.preventDefault()
+ const draft=readDraft(),resume=carriedChecks(plan,draft)
+ links=pairs.map((_,i)=>$('same'+i).checked)
+ plan=draft
+ form.reset();pairs.forEach(init=>init(false));render(resume);$('changes').focus()};
 const resetDialog=$('reset-dialog');
 $('clear').onclick=()=>resetDialog.showModal();
 $('keep').onclick=()=>resetDialog.close();
