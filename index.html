@@ -213,8 +213,33 @@ const pairs=labels.map((name,i)=>{
 });
 // Keep a navigable list after a rejected save, without showing errors on first open.
 let reviewing=false;
+function issueText(field){
+ if(field.name==='travel')return 'Enter a whole number from 0 to 180';
+ if(field.type==='time')return 'Enter a complete time';
+ return field.validity.valueMissing?'Enter a value':'Check the text';
+}
+// Custom label checks already supply their own detailed descriptions.
+const fieldNotes=[...form.querySelectorAll('input:not([type=checkbox])')].map(field=>{
+ const note=document.createElement('span');
+ note.className='length-error';
+ note.id='required-'+field.name;
+ if(field.name==='travel')field.closest('label').after(note);
+ else field.after(note);
+ const original=field.getAttribute('aria-describedby');
+ return function updateNote(review){
+  const bad=review && field.matches(':invalid');
+  const message=bad && !field.validity.customError?issueText(field):'';
+  if(note.textContent!==message)note.textContent=message;
+  if(message)field.setAttribute('aria-describedby',note.id);
+  else if(original)field.setAttribute('aria-describedby',original);
+  else field.removeAttribute('aria-describedby');
+  if(bad)field.setAttribute('aria-invalid','true');
+  else field.removeAttribute('aria-invalid');
+ };
+});
 function refreshIssues(){
  if(!reviewing)return;
+ fieldNotes.forEach(update=>update(true));
  const fields=[...form.querySelectorAll('input:invalid')];
  $('issues').hidden=!fields.length;
  $('issueCount').textContent=fields.length+(fields.length===1?' detail needs attention':' details need attention');
@@ -226,8 +251,7 @@ function refreshIssues(){
   const link=document.createElement('button');
   link.type='button';
   const name=field.name==='travel'?'Travel minutes':field.getAttribute('aria-label');
-  const issue=field.name==='travel'?'Enter a whole number from 0 to 180':
-   field.type==='time'?'Enter a complete time':field.validity.valueMissing?'Enter a value':'Check the text';
+  const issue=issueText(field);
   link.textContent=name+' · '+issue;
   link.onclick=()=>field.focus();
   $('issueLinks').append(link);
@@ -248,6 +272,7 @@ form.addEventListener('invalid',e=>{
 form.addEventListener('input',refreshIssues);
 form.addEventListener('change',refreshIssues);
 form.addEventListener('reset',()=>{
+ fieldNotes.forEach(update=>update(false));
  reviewing=false;$('issues').hidden=true;delete $('issueLinks').dataset.fields;$('issueLinks').replaceChildren();
 });
 let returnTo='edit', edited=false;
