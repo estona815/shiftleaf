@@ -317,16 +317,20 @@ function clock(m){return [Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0'
 function add(target,tag,value){let el=document.createElement(tag);el.textContent=value;$(target).append(el);return el}
 // Compare pasted labels without rewriting the editor's original text.
 function labelKey(value){return value.normalize('NFC').replace(/[ \t\u00a0]+/g,' ')}
-// Highlight only an isolated digit substitution in an otherwise identical room label.
+// Only mark a single digit substitution or an adjacent swap in an otherwise identical label.
 function roomDigit(row,original,updated){
  const a=labelKey(original),b=labelKey(updated);
  if(a.length!==b.length)return;
- let at=-1;
+ const changes=[];
  for(let j=0;j<a.length;j++)if(a[j]!==b[j]){
-  if(at!==-1||!/[0-9]/.test(a[j])||!/[0-9]/.test(b[j]))return;
-  at=j;
+  if(changes.length===2||!/[0-9]/.test(a[j])||!/[0-9]/.test(b[j]))return;
+  changes.push(j);
  }
- if(at<0||!/[0-9]/.test((b[at-1]||'')+(b[at+1]||'')))return;
+ const [at,next]=changes, width=changes.length;
+ if(!width)return;
+ if(width===2){
+  if(next!==at+1||a[at]!==b[next]||a[next]!==b[at])return;
+ }else if(!/[0-9]/.test((b[at-1]||'')+(b[at+1]||'')))return;
  // Never split a grapheme such as a keycap emoji or a digit with an accent.
  if(!globalThis.Intl?.Segmenter)return;
  const splitter=new Intl.Segmenter(undefined,{granularity:'grapheme'});
@@ -336,16 +340,22 @@ function roomDigit(row,original,updated){
  });
  const nodes=[row.querySelector('span'),row.querySelector('strong')];
  offsets[0]+='Previously '.length;
- if(nodes.some((node,i)=>splitter.segment(node.textContent).containing(offsets[i]).segment.length!==1))return;
+ if(typeof splitter.segment('').containing!=='function')return;
+ for(const [i,node] of nodes.entries()){
+  const segments=splitter.segment(node.textContent);
+  for(let j=0;j<width;j++)if(segments.containing(offsets[i]+j).segment.length!==1)return;
+ }
  nodes.forEach((node,i)=>{
   const text=node.textContent,pos=offsets[i];
   const mark=document.createElement('mark');
-  mark.textContent=text[pos];
-  node.replaceChildren(text.slice(0,pos),mark,text.slice(pos+1));
+  mark.textContent=text.slice(pos,pos+width);
+  node.replaceChildren(text.slice(0,pos),mark,text.slice(pos+width));
  });
  const cue=document.createElement('div');
  cue.className='room-cue';
- cue.textContent='One digit changed from '+a[at]+' to '+b[at]+'.';
+ cue.textContent=width===2?
+   'Two digits switched places: '+a[at]+' then '+a[next]+' is now '+b[at]+' then '+b[next]+'.':
+   'One digit changed from '+a[at]+' to '+b[at]+'.';
  row.append(cue);
 }
 function render(resume=0){
