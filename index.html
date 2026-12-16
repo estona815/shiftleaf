@@ -104,7 +104,7 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <label>Class<input name="subject" required aria-label="Class" pattern=".*\S.*"></label>
 <div class="grid" id="fields"></div>
 <label>Minutes from where you start to the new room<input name="travel" type="number" min="0" max="180" required></label>
-<p>Include any extra time you want. This is your estimate.</p>
+<p>Use whole minutes from 0 to 180. Include any extra time you want. This is your estimate.</p>
 <p id="preview" role="status" aria-atomic="true" style="background:#e7f5ef;color:#154c3e;padding:14px;border-left:4px solid #154c3e" hidden></p>
 <div class="line"><button class="primary" aria-describedby="preview">Make my card</button><button id="cancel" type="button">Cancel</button></div>
 </form>
@@ -214,6 +214,25 @@ const pairs=labels.map((name,i)=>{
 });
 // Keep a navigable list after a rejected save, without showing errors on first open.
 let reviewing=false;
+const travelField=form.elements.travel;
+// Browser step checks tolerate tiny fractions. Check the written decimal too,
+// since conversion can round a fraction to an integer even before subtraction.
+function wholeMinutes(value){
+ const n=Number(value);
+ if(!Number.isInteger(n)||n<0||n>180)return false;
+ const [mantissa,power='0']=value.toLowerCase().split('e');
+ const [whole,fraction='']=mantissa.split('.');
+ const digits=whole.replace(/^-/,'')+fraction;
+ let end=digits.length;
+ while(end && digits[end-1]==='0')end--;
+ return end===0 || (n>0 && end<=whole.length+Number(power));
+}
+function validateTravel(){
+ const bad=travelField.value!==''&&!wholeMinutes(travelField.value);
+ travelField.setCustomValidity(bad?issueText(travelField):'');
+}
+for(const type of ['input','change'])travelField.addEventListener(type,validateTravel);
+form.addEventListener('reset',()=>travelField.setCustomValidity(''));
 function issueText(field){
  if(field.name==='travel')return 'Enter a whole number from 0 to 180';
  if(field.type==='time')return 'Enter a complete time';
@@ -229,7 +248,7 @@ const fieldNotes=[...form.querySelectorAll('input:not([type=checkbox])')].map(fi
  const original=field.getAttribute('aria-describedby');
  return function updateNote(review){
   const bad=review && field.matches(':invalid');
-  const message=bad && !field.validity.customError?issueText(field):'';
+  const message=bad && (field===travelField || !field.validity.customError)?issueText(field):'';
   if(note.textContent!==message)note.textContent=message;
   if(message)field.setAttribute('aria-describedby',note.id);
   else if(original)field.setAttribute('aria-describedby',original);
@@ -492,6 +511,8 @@ form.addEventListener('input',previewChecks)
 form.addEventListener('change',previewChecks)
 form.onsubmit=e=>{
  e.preventDefault()
+ validateTravel();
+ if(!travelField.validity.valid){travelField.reportValidity();return}
  const draft=readDraft(),resume=carriedChecks(plan,draft)
  links=pairs.map((_,i)=>$('same'+i).checked)
  plan=draft
