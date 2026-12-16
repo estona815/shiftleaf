@@ -39,10 +39,10 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
  #editor{display:none!important}
  #editor:not([hidden]) + #draft-print{display:block}
 }
-:is(#reset-dialog,#discard-dialog){max-width:min(28rem,92vw);border:1px solid #647c71;border-radius:16px;color:#173e34;padding:1.2rem}
-:is(#reset-dialog,#discard-dialog)::backdrop{background:rgba(15,41,34,.55)}
-:is(#reset-dialog,#discard-dialog) p{margin:1rem 0}
-@media print{:is(#reset-dialog,#discard-dialog),:is(#reset-dialog,#discard-dialog)::backdrop{display:none!important}}
+:is(#reset-dialog,#discard-dialog,#restart-dialog){max-width:min(28rem,92vw);border:1px solid #647c71;border-radius:16px;color:#173e34;padding:1.2rem}
+:is(#reset-dialog,#discard-dialog,#restart-dialog)::backdrop{background:rgba(15,41,34,.55)}
+:is(#reset-dialog,#discard-dialog,#restart-dialog) p{margin:1rem 0}
+@media print{:is(#reset-dialog,#discard-dialog,#restart-dialog),:is(#reset-dialog,#discard-dialog,#restart-dialog)::backdrop{display:none!important}}
 
 #list li{break-inside:avoid;overflow-wrap:anywhere}
 #list .status{font-weight:700}
@@ -86,6 +86,11 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <h2 id="reset-title">Clear this card?</h2>
 <p id="reset-note">Your plan and checklist progress will be replaced by the example. You cannot undo this.</p>
 <div class="line"><button id="keep" class="primary" autofocus>Keep my card</button><button id="erase">Clear and load example</button></div>
+</dialog>
+<dialog id="restart-dialog" aria-labelledby="restart-title" aria-describedby="restart-note">
+<h2 id="restart-title">Restart this checklist?</h2>
+<p id="restart-note">This removes all checkmarks. Your class details and travel estimate stay the same. To revisit just the last step, keep your checks and choose Back.</p>
+<div class="line"><button id="stay" class="primary" autofocus>Keep my checks</button><button id="restart">Restart checklist</button></div>
 </dialog>
 <script>
 const $=id=>document.getElementById(id), form=$('editor');
@@ -250,9 +255,18 @@ function show(focus){
  $('bar').max=tasks.length||1;$('bar').value=index;$('bar').hidden=!tasks.length;
  $('back').hidden=!index;$('next').hidden=!tasks.length;
  $('next').textContent=end?'Start again':index===tasks.length-1?'Done':'Done, next';
+ if(end && tasks.length)$('next').setAttribute('aria-haspopup','dialog');
+ else $('next').removeAttribute('aria-haspopup');
  if(focus)$('step').focus()
 }
-$('next').onclick=()=>{index=(index+1)%(tasks.length+1);show(true)};
+const restartDialog=$('restart-dialog');
+$('next').onclick=()=>{
+ if(!tasks.length)return;
+ if(index===tasks.length){restartDialog.showModal();return}
+ index++;show(true)
+};
+$('stay').onclick=()=>restartDialog.close();
+$('restart').onclick=()=>{restartDialog.close();index=0;show(true)};
 $('back').onclick=()=>{index=Math.max(0,index-1);show(true)};
 $('large').onclick=()=>{$('large').setAttribute('aria-pressed',document.documentElement.classList.toggle('large'))};
 $('edit').onclick=()=>openEditor(false);
