@@ -207,7 +207,19 @@ function render(resume=0){
  if(changed.includes(2))tasks.push(['Pack '+plan.b2,'Previously '+plan.a2+'. Check the updated list.']);
  if(changed.includes(1))tasks.push(['Find '+plan.b1,'Check the route before you leave. Previously '+plan.a1+'.']);
  const departure=[Number(plan.travel)?'Leave by '+clock((leave+1440)%1440)+(leave<0?' the day before':''):'Be at '+plan.b1+' by '+plan.b0,plan.travel+' min to reach '+plan.b1+' for '+plan.b0+'. Based on your estimate.'];
- if(changed.length)tasks.push(departure);
+ if(changed.length){
+  tasks.push(departure);
+  // A packing or room check can hide a midnight crossing until the last step.
+  if(leave<0 && tasks.length>1){
+   const reminder=document.createElement('div');
+   reminder.className='item';
+   const title=document.createElement('b'),time=document.createElement('strong');
+   title.textContent='Travel estimate';
+   time.textContent=departure[0];
+   reminder.append(title,time);
+   $('items').prepend(reminder);
+  }
+ }
  else {
   add('items','p','All three class details match.');
   const travel=add('items','div','');
