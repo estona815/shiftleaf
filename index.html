@@ -92,6 +92,7 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <div class="kicker" id="counter"></div><progress aria-label="Actions checked" id="bar"></progress>
 <h2 id="step" aria-describedby="counter hint" tabindex="-1"></h2><p id="hint"></p>
 <div class="line"><button id="next" class="primary">Done, next</button><button id="back">Back</button></div>
+<span hidden id="back-info"></span><span hidden id="next-info"></span>
 <details id="all"><summary>See the whole plan</summary><ol id="list"></ol></details>
 </section></div>
 <div class="line"><button id="print">Print change card</button><button id="clear" aria-haspopup="dialog">Clear my plan &amp; load example</button></div>
@@ -421,6 +422,14 @@ function show(focus){
  $('next').textContent=end?'Start again':index===tasks.length-1?'Done':'Done, next';
  if(end && tasks.length)$('next').setAttribute('aria-haspopup','dialog');
  else $('next').removeAttribute('aria-haspopup');
+ // Tab from the change summary can land directly on Done.
+ $('next-info').textContent=!tasks.length?'':end?'Review before clearing all checkmarks.':
+   'Mark step '+(index+1)+' of '+tasks.length+' complete: '+tasks[index][0];
+ $('back-info').textContent=index?'Uncheck step '+index+': '+tasks[index-1][0]:'';
+ for(const id of ['next','back']){
+  if($(id).hidden)$(id).removeAttribute('aria-describedby');
+  else $(id).setAttribute('aria-describedby',id+'-info');
+ }
  if(focus)$('step').focus()
 }
 const restartDialog=$('restart-dialog');
