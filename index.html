@@ -253,10 +253,13 @@ form.onsubmit=e=>{e.preventDefault();const previous=plan;links=pairs.map((_,i)=>
 // Normalize validated whole minutes before comparing or computing departure.
 for(const key of ['a0','b0'])plan[key]=plan[key].replace(/^(\d{2}:\d{2}):00(?:[.]0+)?$/, '$1');
 plan.travel=String(Number(plan.travel));
-// Only a travel estimate edit can leave earlier actions checked.
-// A new card always starts over, even when its labels match.
+// Keep progress consistent with the room and item comparisons on the card.
+// Require the same class and times. Never carry checks across new cards.
+const sameDetails=previous.subject===plan.subject &&
+ previous.a0===plan.a0 && previous.b0===plan.b0 &&
+ ['a1','b1','a2','b2'].every(key=>labelKey(previous[key])===labelKey(plan[key]));
 let resume=0;
-if(returnTo==='edit' && Object.keys(previous).every(k=>k==='travel'||plan[k]===previous[k])){
+if(returnTo==='edit' && sameDetails){
  resume=plan.travel===previous.travel?index:Math.min(index,Math.max(0,tasks.length-1));
 }
 form.reset();pairs.forEach(init=>init(false));render(resume);$('changes').focus()};
