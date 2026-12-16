@@ -71,7 +71,7 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 <label>Class<input name="subject" required aria-label="Class" pattern=".*\S.*"></label>
 <div class="grid" id="fields"></div>
 <label>Minutes from where you start to the new room<input name="travel" type="number" min="0" max="180" required></label>
-<p>Include any extra time you want. This is your estimate. If you change only travel time, earlier checks stay done. Check departure again.</p><br>
+<p>Include any extra time you want. This is your estimate. If you change only travel time, earlier checks stay done. Check departure again. If you correct the updated room, a checked packing step stays done. Use Back to revisit it.</p><br>
 <div class="line"><button class="primary">Make my card</button><button id="cancel" type="button">Cancel</button></div>
 </form>
 <aside id="draft-print"><h2>Draft only · No change card yet</h2>
@@ -267,12 +267,17 @@ for(const key of ['a0','b0'])plan[key]=plan[key].replace(/^(\d{2}:\d{2}):00(?:[.
 plan.travel=String(Number(plan.travel));
 // Keep progress consistent with the room and item comparisons on the card.
 // Require the same class and times. Never carry checks across new cards.
-const sameDetails=labelKey(previous.subject)===labelKey(plan.subject) &&
+const sameBase=labelKey(previous.subject)===labelKey(plan.subject) &&
  previous.a0===plan.a0 && previous.b0===plan.b0 &&
- ['a1','b1','a2','b2'].every(key=>labelKey(previous[key])===labelKey(plan[key]));
+ ['a1','a2','b2'].every(key=>labelKey(previous[key])===labelKey(plan[key]));
+const sameDetails=sameBase && labelKey(previous.b1)===labelKey(plan.b1);
 let resume=0;
 if(returnTo==='edit' && sameDetails){
  resume=plan.travel===previous.travel?index:Math.min(index,Math.max(0,tasks.length-1));
+}else if(returnTo==='edit' && sameBase && index>0 && labelKey(plan.a2)!==labelKey(plan.b2)){
+ // The first task is always packing when the item changed.
+ // A new destination invalidates both route and departure, never the packed item.
+ resume=1;
 }
 form.reset();pairs.forEach(init=>init(false));render(resume);$('changes').focus()};
 const resetDialog=$('reset-dialog');
