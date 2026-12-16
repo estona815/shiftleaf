@@ -49,7 +49,21 @@ input[aria-invalid=true]{outline:2px solid #a33618;outline-offset:1px}
 #list [aria-current=step]{border-left:3px solid currentColor;padding-left:9px}
 @media screen{#list [aria-current=step]{background:#fffef7;padding:8px 10px}}
 @media print{#list{margin-block:4px}#list li{margin-block:5px}}
-@media print{.departure{display:none!important}}
+@media print{
+ .departure,.paper-omit{display:none!important}
+ #view{line-height:1.24}
+ #heading{margin:0 0 5px;font-size:1.15rem}
+ #view .grid{margin:6px 0}
+ #view section{padding:9px 12px;margin-bottom:8px}
+ #view .item{padding:4px 0}
+ #view .item strong{font-size:1em}
+ #list li{padding-bottom:3px;margin-block:3px}
+ #all{padding-top:4px}
+ #view #action{gap:4px}
+ #action .line{display:none}
+ #view #anchor{padding:7px;margin-top:8px}
+ #view #anchor p{margin:3px 0}
+}
 </style>
 <header><div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#154c3e"/><path fill="#dbefab" d="M8 24Q5 7 28 7Q29 29 12 26L23 13Z"/></svg>Shiftleaf</div><button id="large" aria-pressed="false">Larger text</button></header>
 <main>
@@ -235,7 +249,20 @@ function render(resume=0){
    const node=document.createElement(tag);node.textContent=value;travel.append(node);
   }
  }
- tasks.forEach(([title,note])=>add('list','li',title+'. '+note));
+ tasks.forEach(([title,note],i)=>{
+  const row=add('list','li',title+'. ');
+  // Paper already shows the previous values above. Keep the travel estimate.
+  const detail=document.createElement('span');
+  detail.textContent=note;
+  if(i!==tasks.length-1) detail.className='paper-omit';
+  else {
+   const room=document.createElement('span');
+   room.className='paper-omit';
+   room.textContent=' to reach '+plan.b1;
+   detail.replaceChildren(plan.travel+' min',room,' for '+plan.b0+'. Based on your estimate.');
+  }
+  row.append(detail);
+ });
  $('all').hidden=!tasks.length;$('all').open=false;index=Math.min(tasks.length,resume);show(false)
 }
 function show(focus){
